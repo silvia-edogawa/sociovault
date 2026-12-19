@@ -178,8 +178,8 @@
       }
       #calendarList .card, #channelItems .card, #assetList .card { margin-bottom: 0; }
 
-      #view-auth .card, #view-settings .card, #view-brandkit .card, #view-ai-brand .card { max-width: 520px; }
-      #view-auth .card { margin: 40px auto 0; }
+      #view-auth .card, #view-reset .card, #view-settings .card, #view-brandkit .card, #view-ai-brand .card { max-width: 520px; }
+      #view-auth .card, #view-reset .card { margin: 40px auto 0; }
     }
   </style>
 </head>
@@ -212,6 +212,23 @@
         </div>
         <button class="btn-primary" id="btnAuthSubmit" onclick="handleAuthSubmit()">Sign In</button>
         <button class="btn-secondary" style="width:100%; margin-top:10px;" onclick="toggleAuthMode()" id="btnAuthSwitch">Create new account</button>
+        <button class="back-btn" style="width:100%; text-align:center; margin-top:10px; margin-bottom:0;" onclick="handleForgotPassword()">Forgot password?</button>
+      </div>
+    </div>
+
+    <!-- VIEW: RESET PASSWORD -->
+    <div id="view-reset" class="hidden">
+      <div class="card">
+        <h1>Set New Password</h1>
+        <p class="subtitle">Enter a new password for your SOCIOVAULT account.</p>
+        <div class="form-group">
+          <label>New Password</label>
+          <div class="pw-wrap">
+            <input id="newPasswordInput" type="password" placeholder="Min. 6 characters" />
+            <button type="button" class="pw-toggle" onclick="toggleNewPassword()" id="newPwToggleBtn" aria-label="Show password">👁</button>
+          </div>
+        </div>
+        <button class="btn-primary" id="btnSaveNewPw" onclick="handleUpdatePassword()">Save New Password</button>
       </div>
     </div>
 
@@ -446,6 +463,20 @@
       }
     }
 
+    function toggleNewPassword() {
+      const input = document.getElementById('newPasswordInput');
+      const btn = document.getElementById('newPwToggleBtn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerText = '🙈';
+        btn.setAttribute('aria-label', 'Hide password');
+      } else {
+        input.type = 'password';
+        btn.innerText = '👁';
+        btn.setAttribute('aria-label', 'Show password');
+      }
+    }
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.innerText = msg;
@@ -462,7 +493,7 @@
     }
 
     function openView(name) {
-      ['auth', 'home', 'settings', 'client', 'agent', 'brandkit', 'ai-brand', 'calendar', 'channel'].forEach(v => {
+      ['auth', 'reset', 'home', 'settings', 'client', 'agent', 'brandkit', 'ai-brand', 'calendar', 'channel'].forEach(v => {
         document.getElementById('view-' + v).classList.add('hidden');
       });
       document.getElementById('view-' + name).classList.remove('hidden');
@@ -522,6 +553,29 @@
         return showToast('Account created! Check email to confirm, then Sign In.');
       }
       await initSession(res.data.user);
+    }
+
+    async function handleForgotPassword() {
+      const email = document.getElementById('authEmail').value.trim();
+      if (!email) return showToast('Enter your email first');
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+      });
+      if (error) return showToast(error.message);
+      showToast('Reset link sent! Check your email inbox.');
+    }
+
+    async function handleUpdatePassword() {
+      const newPassword = document.getElementById('newPasswordInput').value;
+      if (newPassword.length < 6) return showToast('Password min. 6 characters');
+      const btn = document.getElementById('btnSaveNewPw');
+      btn.disabled = true; btn.innerText = 'Saving...';
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      btn.disabled = false; btn.innerText = 'Save New Password';
+      if (error) return showToast(error.message);
+      document.getElementById('newPasswordInput').value = '';
+      showToast('Password updated!');
+      openView('home');
     }
 
     async function signOutUser() {
@@ -1022,6 +1076,13 @@
         </div>
       `;
     }
+
+    // Listen for password recovery link click
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        openView('reset');
+      }
+    });
 
     // Boot session check
     (async () => {

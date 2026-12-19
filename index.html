@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SOCIOVAULT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #0F1419;
+      --surface: #1A222C;
+      --surface-hover: #242F3D;
+      --text: #F0F6FC;
+      --text-sec: #A0AAB5;
+      --accent: #3B6EA5;
+      --accent-hover: #4A82BE;
+      --border: #303B4A;
+      --badge-ready: #1F4E3D;
+      --badge-ready-text: #5EEAD4;
+      --danger: #EF4444;
+    }
+    :root[data-theme="light"] {
+      --bg: #F4F6F8;
+      --surface: #FFFFFF;
+      --surface-hover: #EBEEF2;
+      --text: #111827;
+      --text-sec: #4B5563;
+      --accent: #1B263B;
+      --accent-hover: #2A3A57;
+      --border: #CBD5E1;
+      --badge-ready: #D1FAE5;
+      --badge-ready-text: #065F46;
+      --danger: #DC2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    html { font-size: 16px; }
+    body { background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.5; padding-bottom: 60px; }
+
+    /* DEFAULT: MOBILE-FIRST */
+    .container { width: 100%; max-width: 520px; margin: 0 auto; padding: 18px 16px; }
+
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 20px; }
+    .app-logo { font-size: 20px; font-weight: 700; letter-spacing: 0.04em; color: var(--text); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .icon-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn.key-ok { border-color: var(--accent); color: var(--accent); }
+
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    h2 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+    .subtitle { font-size: 15px; color: var(--text-sec); margin-bottom: 18px; }
+
+    .ws-title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .ws-title-row h1 { margin-bottom: 0; word-break: break-word; }
+
+    .inline-edit-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .inline-edit-row input { flex: 1; padding: 10px 12px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 18px; margin-bottom: 14px;
+    }
+    .card-clickable { cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .card-clickable:hover, .card-clickable:active { background: var(--surface-hover); border-color: var(--accent); }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .card-title { font-size: 18px; font-weight: 600; color: var(--text); }
+    .card-desc { font-size: 15px; color: var(--text-sec); line-height: 1.5; white-space: pre-wrap; }
+
+    .client-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .client-name { font-size: 18px; font-weight: 600; flex: 1; }
+    .client-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-del-sm {
+      background: transparent; color: var(--danger); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-del-sm:hover { border-color: var(--danger); }
+    .chevron { font-size: 20px; color: var(--text-sec); }
+
+    .channel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .channel-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px 12px; text-align: center; font-size: 16px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .channel-btn:hover, .channel-btn:active { background: var(--surface-hover); border-color: var(--accent); }
+
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+    .filter-pill {
+      background: var(--surface); color: var(--text-sec); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .filter-pill.active { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+
+    .btn-primary {
+      width: 100%; background: var(--accent); color: #FFFFFF; border: none;
+      border-radius: 8px; padding: 14px 16px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-danger {
+      background: transparent; color: var(--danger); border: 1px solid var(--danger);
+      border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 8px;
+    }
+    .btn-ai {
+      background: transparent; color: var(--text-sec); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-ai.highlight { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 14px; color: var(--text-sec); margin-bottom: 6px; font-weight: 500; }
+    input, textarea, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px; font-size: 16px; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+
+    .badge { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: var(--surface-hover); color: var(--text-sec); border: 1px solid var(--border); }
+    .badge.ready { background: var(--badge-ready); color: var(--badge-ready-text); border-color: transparent; }
+
+    .chat-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .chat-msg { padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+    .chat-msg.user { background: var(--accent); color: #FFFFFF; align-self: flex-end; max-width: 88%; }
+    .chat-msg.ai { background: var(--surface); border: 1px solid var(--border); color: var(--text); align-self: flex-start; width: 100%; }
+
+    .preview-item { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+    .confirm-bar { display: flex; gap: 10px; margin-top: 12px; }
+
+    .back-btn { background: none; border: none; color: var(--text-sec); font-size: 15px; font-weight: 600; cursor: pointer; padding: 4px 0; margin-bottom: 12px; display: inline-block; }
+    .hidden { display: none !important; }
+    .meta { font-size: 13px; color: var(--text-sec); margin-top: 24px; text-align: center; }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #FFFFFF; padding: 12px 20px; border-radius: 8px;
+      font-size: 15px; font-weight: 600; display: none; z-index: 999; max-width: 90%; text-align: center;
+    }
+
+    /* DESKTOP / TABLET RESPONSIVE LAYOUT */
+    @media (min-width: 768px) {
+      .container { max-width: 1120px; padding: 28px 32px; }
+      header { padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+      .app-logo { font-size: 24px; }
+      h1 { font-size: 28px; }
+
+      #clientList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+      #clientList .card { margin-bottom: 0; }
+
+      .channel-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+      #calendarList, #channelItems, #assetList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 16px;
+      }
+      #calendarList .card, #channelItems .card, #assetList .card { margin-bottom: 0; }
+
+      #view-auth .card, #view-settings .card, #view-brandkit .card, #view-ai-brand .card { max-width: 520px; }
+      #view-auth .card { margin: 40px auto 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="app-logo">SOCIOVAULT</div>
+      <div class="header-actions">
+        <button class="icon-btn hidden" onclick="openView('settings')" id="apiKeyBtn">API Key</button>
+        <button class="icon-btn" onclick="toggleTheme()" id="themeBtn">☀ Light</button>
+        <button class="icon-btn hidden" onclick="signOutUser()" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <!-- VIEW: AUTH (LOGIN / SIGN UP) -->
+    <div id="view-auth">
+      <div class="card">
+        <h1 id="authHeading">Sign In</h1>
+        <p class="subtitle">Access your private SOCIOVAULT workspace.</p>
+        <div class="form-group">
+          <label>Email</label>
+          <input id="authEmail" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="authPassword" type="password" placeholder="Min. 6 characters" />
+        </div>
+        <button class="btn-primary" id="btnAuthSubmit" onclick="handleAuthSubmit()">Sign In</button>
+        <button class="btn-secondary" style="width:100%; margin-top:10px;" onclick="toggleAuthMode()" id="btnAuthSwitch">Create new account</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: LANDING (SELECT, DELETE, OR ADD CLIENT) -->
+    <div id="view-home" class="hidden">
+      <h1>Your Clients</h1>
+      <p class="subtitle">Select a client workspace or add a new one.</p>
+
+      <div id="clientList"></div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 12px;">+ Add New Client</div>
+        <div class="form-group" style="margin-bottom: 6px;">
+          <input id="newBrandName" placeholder="Client / Brand name" />
+        </div>
+        <button class="btn-primary" id="btnAddBrand" onclick="createBrand()">Create Client Workspace</button>
+      </div>
+    </div>
+
+    <!-- VIEW: BYOK API KEY SETTINGS -->
+    <div id="view-settings" class="hidden">
+      <button class="back-btn" onclick="goBackFromSettings()">← Back</button>
+      <h1>Gemini API Key (BYOK)</h1>
+      <p class="subtitle">Stored locally in your browser (localStorage) and sent directly to Google Gemini API.</p>
+      <div class="card">
+        <div class="card-desc" id="keyStatusText" style="margin-bottom: 12px;">Status: Checking...</div>
+        <div class="form-group">
+          <label>Enter Your Gemini API Key</label>
+          <input id="inputApiKey" type="password" placeholder="AIza..." />
+        </div>
+        <button class="btn-primary" onclick="saveApiKey()">Save My API Key</button>
+        <button class="btn-danger" onclick="removeApiKey()">Remove Saved Key</button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: CLIENT WORKSPACE -->
+    <div id="view-client" class="hidden">
+      <button class="back-btn" onclick="goHome()">← Back to Clients</button>
+      <div class="ws-title-row" id="wsTitleView">
+        <h1 id="wsBrandTitle">Client</h1>
+        <button class="btn-secondary" onclick="showInlineEditName()">Edit Name</button>
+      </div>
+      <div class="inline-edit-row hidden" id="wsTitleEdit">
+        <input id="inlineNameInput" placeholder="Client / Brand name" />
+        <button class="btn-primary" style="width:auto; margin-top:0; padding:10px 16px;" id="btnSaveName" onclick="saveInlineEditName()">Save</button>
+        <button class="btn-secondary" onclick="cancelInlineEditName()">Cancel</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Brand Kit & Vault</div>
+          <button id="btnAiBrand" class="btn-ai" onclick="openView('ai-brand')">AI Brand</button>
+        </div>
+        <div id="wsBrandSummary" class="card-desc" style="margin-bottom: 12px;"></div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-secondary" style="flex:1;" onclick="openView('brandkit')">Edit & Assets</button>
+          <button class="btn-secondary" style="flex:1;" onclick="openView('calendar')">Calendar</button>
+        </div>
+      </div>
+
+      <div class="card card-clickable" onclick="openView('agent')" style="border-color: var(--accent);">
+        <div class="client-row">
+          <div>
+            <div class="card-title">AI Content Agent</div>
+            <div class="card-desc">Chat & draft a 7/14/30-day calendar (preview before saving).</div>
+          </div>
+          <div class="chevron" style="color: var(--accent);">›</div>
+        </div>
+      </div>
+
+      <h2 style="margin-top: 20px;">Social Channels</h2>
+      <div class="channel-grid">
+        <div class="channel-btn" onclick="openChannel('IG')">Instagram</div>
+        <div class="channel-btn" onclick="openChannel('FB')">Facebook</div>
+        <div class="channel-btn" onclick="openChannel('YT')">YouTube</div>
+        <div class="channel-btn" onclick="openChannel('TikTok')">TikTok</div>
+      </div>
+    </div>
+
+    <!-- VIEW: AI AGENT CHAT (CONFIRM BEFORE SAVE) -->
+    <div id="view-agent" class="hidden">
+      <button class="back-btn" onclick="openView('client')">← Back to Workspace</button>
+      <h1>AI Content Agent</h1>
+      <p class="subtitle">Ask for a content calendar or ideas. Nothing is saved until you confirm.</p>
+
+      <div class="chat-box" id="chatHistory"></div>
+
+      <div id="draftConfirmCard" class="card hidden" style="border-color: var(--accent);">
+        <div class="card-header">
+          <div class="card-title">Draft Ready for Review</div>
+          <span class="badge" id="draftCountBadge">0 items</span>
+        </div>
+        <div class="card-desc" style="margin-bottom: 8px;">Looks good? Save these items to your calendar?</div>
+        <div id="draftPreviewList"></div>
+        <div class="confirm-bar">
+          <button class="btn-secondary" style="flex:1;" onclick="discardDraft()">Discard</button>
+          <button class="btn-primary" style="flex:2; margin-top:0;" id="btnConfirmSave" onclick="confirmSaveDraft()">Save to Calendar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-group" style="margin-bottom: 8px;">
+          <textarea id="agentPrompt" rows="2" placeholder="e.g. help me create content calendar for 7 days"></textarea>
+        </div>
+        <button class="btn-primary" id="btnSendAgent" onclick="sendToAgent()">Send to AI Agent</button>
+      </div>
+    </div>
+
+    <!-- VIEW 3: BRAND KIT EDIT & UPLOAD -->
+    <div id="view-brandkit" class="hidden">
+      <button class="back-btn" onclick="openView('client')">← Back to Workspace</button>
+      <h1>Brand Kit & Vault</h1>
+      <div class="card">
+        <div class="form-group"><label>Color Palette (Hex codes)</label><input id="bkColors" placeholder="#0F1419, #3B6EA5" /></div>
+        <div class="form-group"><label>Typography</label><input id="bkFonts" placeholder="Inter, Bold headings" /></div>
+        <div class="form-group"><label>Tone of Voice</label><input id="bkTone" placeholder="Direct, pragmatic, clear" /></div>
+        <div class="form-group"><label>Brand Guideline (incl. Target Audience)</label><textarea id="bkGuide" rows="4" placeholder="Target Audience:&#10;- ...&#10;&#10;Rules / Do's & Don'ts:&#10;- ..."></textarea></div>
+        <div class="form-group"><label>Moodboard / Visual Notes</label><textarea id="bkMood" rows="2" placeholder="Style references, vibe..."></textarea></div>
+        <button class="btn-primary" id="btnSaveKit" onclick="saveBrandKit()">Save Brand Kit</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 10px;">Upload Asset</div>
+        <div class="form-group"><input type="file" id="assetFile" /></div>
+        <button class="btn-primary" id="btnUpload" onclick="handleUpload()">Upload File</button>
+      </div>
+      <div id="assetList"></div>
+    </div>
+
+    <!-- VIEW 4: AI BRAND (BRAINSTORMING) -->
+    <div id="view-ai-brand" class="hidden">
+      <button class="back-btn" onclick="openView('client')">← Back to Workspace</button>
+      <h1>AI Brand</h1>
+      <p class="subtitle">Define or refine logo, colors, typography, visual vibe, and sound/tone for this client.</p>
+      <div class="card">
+        <div class="form-group"><label>What does this business do & who is the target audience?</label><textarea id="aiBiz" rows="3" placeholder="Describe the business, product, and audience..."></textarea></div>
+        <div class="form-group"><label>Desired vibe / personality</label><input id="aiVibe" placeholder="e.g. Minimal, bold, trustworthy" /></div>
+        <button class="btn-primary" onclick="generateBrandDraft()">Generate Brand Brief Prompt</button>
+      </div>
+      <div id="aiBrandOutput" class="card hidden">
+        <div class="card-title" style="margin-bottom: 8px;">Copy & Brainstorm Prompt</div>
+        <div id="aiPromptText" class="card-desc" style="margin-bottom: 12px;"></div>
+        <button class="btn-primary" onclick="copyText(document.getElementById('aiPromptText').innerText)">Copy Prompt</button>
+      </div>
+    </div>
+
+    <!-- VIEW 5: UNIFIED CONTENT CALENDAR -->
+    <div id="view-calendar" class="hidden">
+      <button class="back-btn" onclick="openView('client')">← Back to Workspace</button>
+      <h1>Content Calendar</h1>
+      <div class="filter-row" id="calFilters">
+        <div class="filter-pill active" onclick="setCalFilter('ALL', this)">All</div>
+        <div class="filter-pill" onclick="setCalFilter('IG', this)">IG</div>
+        <div class="filter-pill" onclick="setCalFilter('FB', this)">FB</div>
+        <div class="filter-pill" onclick="setCalFilter('YT', this)">YT</div>
+        <div class="filter-pill" onclick="setCalFilter('TikTok', this)">TikTok</div>
+      </div>
+      <div id="calendarList"></div>
+    </div>
+
+    <!-- VIEW 6: CHANNEL WORKSPACE -->
+    <div id="view-channel" class="hidden">
+      <button class="back-btn" onclick="openView('client')">← Back to Workspace</button>
+      <h1 id="channelTitle">Instagram</h1>
+      <p class="subtitle">Add content or view drafts specifically for this channel.</p>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 10px;">+ New Content Item</div>
+        <div class="form-group"><label>Publish Date</label><input type="date" id="chDate" /></div>
+        <div class="form-group"><label>Title / Topic</label><input id="chTitle" placeholder="Content idea or headline" /></div>
+        <div class="form-group">
+          <label>Format</label>
+          <select id="chType">
+            <option value="Text">Text / Caption</option>
+            <option value="Video Brief">Video Script / Brief</option>
+            <option value="Still Image">Still Image Prompt</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Caption / Script / Visual Brief</label><textarea id="chCaption" rows="4" placeholder="Write caption, script, or brief here..."></textarea></div>
+        <button class="btn-primary" id="btnSaveContent" onclick="createContent()">Save to Calendar</button>
+      </div>
+
+      <h2 style="margin-top: 16px;">Channel Items</h2>
+      <div id="channelItems"></div>
+    </div>
+
+    <div class="meta" id="userMeta"></div>
+  </div>
+
+  <div class="toast" id="toast">Done</div>
+
+  <script>
+    // ====== GANTI 2 BARIS INI DENGAN MILIK LU DARI SUPABASE ======
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    // ==============================================================
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const STORAGE_BUCKET = 'sociovault-assets';
+    const GEMINI_KEY_STORAGE = 'sv_gemini_api_key';
+
+    let state = {
+      user: null,
+      authMode: 'signin',
+      brands: [], calendar: [], assets: [],
+      activeBrandId: '', activeChannel: 'IG', calFilter: 'ALL',
+      pendingDraft: []
+    };
+    const channelNames = { IG: 'Instagram', FB: 'Facebook', YT: 'YouTube', TikTok: 'TikTok' };
+
+    const savedTheme = localStorage.getItem('sv_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeBtn').innerText = savedTheme === 'dark' ? '☀ Light' : '☾ Dark';
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('sv_theme', next);
+      document.getElementById('themeBtn').innerText = next === 'dark' ? '☀ Light' : '☾ Dark';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2800);
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Copied to clipboard'));
+    }
+
+    function getApiKey() {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    }
+
+    function openView(name) {
+      ['auth', 'home', 'settings', 'client', 'agent', 'brandkit', 'ai-brand', 'calendar', 'channel'].forEach(v => {
+        document.getElementById('view-' + v).classList.add('hidden');
+      });
+      document.getElementById('view-' + name).classList.remove('hidden');
+      if (name === 'settings') renderKeyStatus();
+      if (name === 'client') {
+        cancelInlineEditName();
+        renderClientWorkspace();
+      }
+      if (name === 'brandkit') renderBrandKitForm();
+      if (name === 'calendar') renderCalendar();
+      if (name === 'channel') renderChannelItems();
+      window.scrollTo(0, 0);
+    }
+
+    function goBackFromSettings() {
+      if (state.activeBrandId) openView('client');
+      else openView('home');
+    }
+
+    function goHome() {
+      state.activeBrandId = '';
+      renderHome();
+      openView('home');
+    }
+
+    /* ---------------- AUTH ---------------- */
+
+    function toggleAuthMode() {
+      state.authMode = state.authMode === 'signin' ? 'signup' : 'signin';
+      document.getElementById('authHeading').innerText = state.authMode === 'signin' ? 'Sign In' : 'Create Account';
+      document.getElementById('btnAuthSubmit').innerText = state.authMode === 'signin' ? 'Sign In' : 'Sign Up';
+      document.getElementById('btnAuthSwitch').innerText = state.authMode === 'signin' ? 'Create new account' : 'Already have an account? Sign In';
+    }
+
+    async function handleAuthSubmit() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || !password) return showToast('Enter email and password');
+
+      const btn = document.getElementById('btnAuthSubmit');
+      btn.disabled = true;
+      btn.innerText = state.authMode === 'signin' ? 'Signing in...' : 'Creating account...';
+
+      const res = state.authMode === 'signin'
+        ? await sb.auth.signInWithPassword({ email, password })
+        : await sb.auth.signUp({ email, password });
+
+      btn.disabled = false;
+      btn.innerText = state.authMode === 'signin' ? 'Sign In' : 'Sign Up';
+
+      if (res.error) return showToast(res.error.message);
+      if (state.authMode === 'signup' && !res.data.session) {
+        return showToast('Account created! Check email to confirm, then Sign In.');
+      }
+      await initSession(res.data.user);
+    }
+
+    async function signOutUser() {
+      await sb.auth.signOut();
+      state.user = null;
+      state.activeBrandId = '';
+      document.getElementById('apiKeyBtn').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('userMeta').innerText = '';
+      openView('auth');
+    }
+
+    async function initSession(user) {
+      state.user = user;
+      document.getElementById('apiKeyBtn').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('userMeta').innerText = user.email;
+      renderKeyStatus();
+      await loadData();
+      openView('home');
+    }
+
+    /* ---------------- BYOK API KEY ---------------- */
+
+    function renderKeyStatus() {
+      const btn = document.getElementById('apiKeyBtn');
+      const statusText = document.getElementById('keyStatusText');
+      if (getApiKey()) {
+        btn.classList.add('key-ok');
+        btn.innerText = 'API Key ✓';
+        statusText.innerText = 'Status: Your personal Gemini API key is saved in this browser.';
+      } else {
+        btn.classList.remove('key-ok');
+        btn.innerText = 'API Key';
+        statusText.innerText = 'Status: No API key saved yet.';
+      }
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('inputApiKey').value.trim();
+      if (!val) return showToast('Enter your Gemini API key');
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      document.getElementById('inputApiKey').value = '';
+      renderKeyStatus();
+      showToast('API key saved');
+    }
+
+    function removeApiKey() {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      renderKeyStatus();
+      showToast('API key removed');
+    }
+
+    /* ---------------- DATA LOAD ---------------- */
+
+    async function loadData() {
+      const [bRes, cRes, aRes] = await Promise.all([
+        sb.from('brands').select('*').order('created_at', { ascending: true }),
+        sb.from('calendar_items').select('*').order('publish_date', { ascending: true }),
+        sb.from('assets').select('*').order('uploaded_at', { ascending: false })
+      ]);
+
+      if (bRes.error) return showToast('Load error: ' + bRes.error.message);
+      state.brands = bRes.data || [];
+      state.calendar = cRes.data || [];
+      state.assets = aRes.data || [];
+      renderHome();
+    }
+
+    function renderHome() {
+      const list = document.getElementById('clientList');
+      if (state.brands.length === 0) {
+        list.innerHTML = `<div class="card"><div class="card-desc">No clients yet. Add your first client below.</div></div>`;
+        return;
+      }
+      list.innerHTML = state.brands.map(b => {
+        const safeName = String(b.brand_name || '').replace(/'/g, "\\'");
+        return `
+          <div class="card card-clickable client-row" onclick="selectClient('${b.id}')">
+            <div class="client-name">${b.brand_name}</div>
+            <div class="client-actions">
+              <button class="btn-del-sm" onclick="event.stopPropagation(); confirmDeleteBrand('${b.id}', '${safeName}')">Delete</button>
+              <div class="chevron">›</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function confirmDeleteBrand(brandId, brandName) {
+      if (!confirm(`Delete "${brandName}" and all its calendar/asset records?`)) return;
+      const { error } = await sb.from('brands').delete().eq('id', brandId);
+      if (error) return showToast('Delete failed: ' + error.message);
+      if (state.activeBrandId === brandId) state.activeBrandId = '';
+      showToast('Client deleted');
+      await loadData();
+    }
+
+    function selectClient(brandId) {
+      state.activeBrandId = brandId;
+      state.pendingDraft = [];
+      document.getElementById('chatHistory').innerHTML = '';
+      document.getElementById('draftConfirmCard').classList.add('hidden');
+      openView('client');
+    }
+
+    async function createBrand() {
+      const name = document.getElementById('newBrandName').value.trim();
+      if (!name) return showToast('Enter a client or brand name');
+      const btn = document.getElementById('btnAddBrand');
+      btn.disabled = true; btn.innerText = 'Creating...';
+
+      const { data, error } = await sb.from('brands').insert({ brand_name: name }).select().single();
+      btn.disabled = false; btn.innerText = 'Create Client Workspace';
+      if (error) return showToast('Error: ' + error.message);
+
+      document.getElementById('newBrandName').value = '';
+      showToast('Client workspace created');
+      await loadData();
+      selectClient(data.id);
+    }
+
+    /* ---------------- INLINE EDIT CLIENT NAME ---------------- */
+
+    function showInlineEditName() {
+      const b = getActiveBrand();
+      if (!b) return;
+      document.getElementById('inlineNameInput').value = b.brand_name;
+      document.getElementById('wsTitleView').classList.add('hidden');
+      document.getElementById('wsTitleEdit').classList.remove('hidden');
+      document.getElementById('inlineNameInput').focus();
+    }
+
+    function cancelInlineEditName() {
+      document.getElementById('wsTitleEdit').classList.add('hidden');
+      document.getElementById('wsTitleView').classList.remove('hidden');
+    }
+
+    async function saveInlineEditName() {
+      const b = getActiveBrand();
+      if (!b) return;
+      const clean = document.getElementById('inlineNameInput').value.trim();
+      if (!clean) return showToast('Client name cannot be empty');
+      if (clean === b.brand_name) return cancelInlineEditName();
+
+      const btn = document.getElementById('btnSaveName');
+      btn.disabled = true; btn.innerText = 'Saving...';
+
+      const { error } = await sb.from('brands').update({ brand_name: clean }).eq('id', b.id);
+      btn.disabled = false; btn.innerText = 'Save';
+      if (error) return showToast('Update failed: ' + error.message);
+
+      b.brand_name = clean;
+      document.getElementById('wsBrandTitle').innerText = clean;
+      cancelInlineEditName();
+      showToast('Client name updated');
+      await loadData();
+      renderClientWorkspace();
+    }
+
+    function getActiveBrand() {
+      return state.brands.find(b => b.id === state.activeBrandId);
+    }
+
+    function renderClientWorkspace() {
+      const b = getActiveBrand();
+      if (!b) return goHome();
+      document.getElementById('wsBrandTitle').innerText = b.brand_name;
+
+      const isEmpty = !b.color_palette && !b.tone_of_voice && !b.brand_guideline;
+      const aiBtn = document.getElementById('btnAiBrand');
+      if (isEmpty) {
+        aiBtn.classList.add('highlight');
+        aiBtn.innerText = 'AI Brand';
+        document.getElementById('wsBrandSummary').innerText = 'Brand kit not set up yet. Use AI Brand to brainstorm or tap Edit & Assets.';
+      } else {
+        aiBtn.classList.remove('highlight');
+        aiBtn.innerText = 'AI Brand ?';
+        document.getElementById('wsBrandSummary').innerText = `Colors: ${b.color_palette || '-'}\nTone: ${b.tone_of_voice || '-'}`;
+      }
+    }
+
+    /* ---------------- AI AGENT (DIRECT GEMINI FETCH) ---------------- */
+
+    function appendChat(role, text) {
+      const box = document.getElementById('chatHistory');
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + role;
+      div.innerText = text;
+      box.appendChild(div);
+    }
+
+    async function pickAvailableGeminiModel(apiKey) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!res.ok) return 'models/gemini-3.5-flash-lite';
+        const data = await res.json();
+        const blocked = ['tts', 'audio', 'image', 'imagen', 'veo', 'embedding', 'robotics', 'computer-use', 'aqa', 'learnlm'];
+        const models = (data.models || []).filter(m => {
+          const n = String(m.name || '').toLowerCase();
+          const okGen = Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent');
+          return okGen && n.includes('gemini') && !blocked.some(b => n.includes(b)) && n !== 'models/gemini-2.5-flash';
+        });
+        if (!models.length) return 'models/gemini-3.5-flash-lite';
+        const preferred =
+          models.find(m => m.name === 'models/gemini-3.5-flash-lite') ||
+          models.find(m => m.name.toLowerCase().includes('3.5-flash')) ||
+          models.find(m => m.name.toLowerCase().includes('flash-lite')) ||
+          models.find(m => m.name.toLowerCase().includes('flash')) ||
+          models[0];
+        return preferred.name;
+      } catch {
+        return 'models/gemini-3.5-flash-lite';
+      }
+    }
+
+    async function sendToAgent() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Add your Gemini API key first');
+        return openView('settings');
+      }
+      const b = getActiveBrand();
+      const promptText = document.getElementById('agentPrompt').value.trim();
+      if (!promptText) return showToast('Type a message first');
+
+      appendChat('user', promptText);
+      document.getElementById('agentPrompt').value = '';
+      const btn = document.getElementById('btnSendAgent');
+      btn.disabled = true; btn.innerText = 'Thinking...';
+
+      try {
+        const today = new Date().toISOString().split('T')[0];
+        const systemInstruction =
+          `You are SOCIOVAULT AI, a pragmatic, direct social media strategist inside a client workspace.\n` +
+          `Active Client: "${b.brand_name}"\n` +
+          `Color Palette: ${b.color_palette || 'Not set'}\n` +
+          `Typography: ${b.typography || 'Not set'}\n` +
+          `Tone of Voice: ${b.tone_of_voice || 'Not set'}\n` +
+          `Brand Guideline: ${b.brand_guideline || 'Not set'}\n` +
+          `Moodboard Notes: ${b.moodboard_notes || 'Not set'}\n` +
+          `Today's Date: ${today}\n\n` +
+          `OUTPUT RULES:\n` +
+          `- Respond ONLY with valid JSON (no markdown code fences).\n` +
+          `- Schema:\n` +
+          `{\n` +
+          `  "reply": "Short, clear message to the user in English.",\n` +
+          `  "calendar_draft": [\n` +
+          `    {\n` +
+          `      "publish_date": "YYYY-MM-DD",\n` +
+          `      "platform": "IG" | "FB" | "YT" | "TikTok",\n` +
+          `      "title": "Short content headline",\n` +
+          `      "content_type": "Text" | "Video Brief" | "Still Image",\n` +
+          `      "hook_script": "Opening hook or script outline",\n` +
+          `      "caption": "Ready-to-use caption",\n` +
+          `      "visual_brief": "Visual/photo/video direction"\n` +
+          `    }\n` +
+          `  ]\n` +
+          `}\n` +
+          `- If the user asks to create or plan a content calendar/schedule, fill "calendar_draft".\n` +
+          `- Otherwise leave "calendar_draft" as [].`;
+
+        const modelName = await pickAvailableGeminiModel(apiKey);
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }],
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+          })
+        });
+
+        const raw = await res.text();
+        btn.disabled = false; btn.innerText = 'Send to AI Agent';
+
+        if (!res.ok) {
+          return appendChat('ai', `Error (${modelName}, ${res.status}): ${raw.substring(0, 220)}`);
+        }
+
+        const parsedRes = JSON.parse(raw);
+        const text = parsedRes.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) return appendChat('ai', 'Empty response from AI.');
+
+        const data = JSON.parse(text.replace(/```json|```/g, '').trim());
+        appendChat('ai', data.reply || 'Draft ready.');
+        if (Array.isArray(data.calendar_draft) && data.calendar_draft.length > 0) {
+          state.pendingDraft = data.calendar_draft;
+          renderDraftPreview();
+        }
+      } catch (err) {
+        btn.disabled = false; btn.innerText = 'Send to AI Agent';
+        appendChat('ai', 'Error: ' + err.message);
+      }
+    }
+
+    function renderDraftPreview() {
+      const card = document.getElementById('draftConfirmCard');
+      document.getElementById('draftCountBadge').innerText = state.pendingDraft.length + ' items';
+      document.getElementById('draftPreviewList').innerHTML = state.pendingDraft.map(it => `
+        <div class="preview-item">
+          <div style="font-size:13px; color:var(--text-sec); margin-bottom:2px;"><b>${it.publish_date || '-'}</b> • ${it.platform || 'IG'} • ${it.content_type || 'Text'}</div>
+          <div style="font-size:15px; font-weight:600; margin-bottom:2px;">${it.title || 'Untitled'}</div>
+          <div style="font-size:14px; color:var(--text-sec);">${it.caption || it.hook_script || ''}</div>
+        </div>
+      `).join('');
+      card.classList.remove('hidden');
+    }
+
+    function discardDraft() {
+      state.pendingDraft = [];
+      document.getElementById('draftConfirmCard').classList.add('hidden');
+      showToast('Draft discarded');
+    }
+
+    async function confirmSaveDraft() {
+      if (!state.pendingDraft.length) return;
+      const btn = document.getElementById('btnConfirmSave');
+      btn.disabled = true; btn.innerText = 'Saving...';
+
+      const rows = state.pendingDraft.map(it => ({
+        brand_id: state.activeBrandId,
+        platform: it.platform || 'IG',
+        publish_date: it.publish_date || '',
+        title: it.title || 'Untitled',
+        content_type: it.content_type || 'Text',
+        hook_script: it.hook_script || '',
+        caption: it.caption || '',
+        visual_brief: it.visual_brief || '',
+        status: 'Draft'
+      }));
+
+      const { error } = await sb.from('calendar_items').insert(rows);
+      btn.disabled = false; btn.innerText = 'Save to Calendar';
+      if (error) return showToast('Save failed: ' + error.message);
+
+      state.pendingDraft = [];
+      document.getElementById('draftConfirmCard').classList.add('hidden');
+      showToast(`Saved ${rows.length} items to Calendar`);
+      await loadData();
+      openView('calendar');
+    }
+
+    /* ---------------- BRAND KIT & ASSETS ---------------- */
+
+    function renderBrandKitForm() {
+      const b = getActiveBrand();
+      if (!b) return;
+      document.getElementById('bkColors').value = b.color_palette || '';
+      document.getElementById('bkFonts').value = b.typography || '';
+      document.getElementById('bkTone').value = b.tone_of_voice || '';
+      document.getElementById('bkGuide').value = b.brand_guideline || '';
+      document.getElementById('bkMood').value = b.moodboard_notes || '';
+
+      const assets = state.assets.filter(a => a.brand_id === b.id);
+      document.getElementById('assetList').innerHTML = assets.map(a => `
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:15px; font-weight:500;">${a.asset_name}</span>
+          <a href="${a.file_url}" target="_blank" class="btn-secondary" style="text-decoration:none;">Open</a>
+        </div>
+      `).join('');
+    }
+
+    async function saveBrandKit() {
+      const btn = document.getElementById('btnSaveKit');
+      btn.disabled = true; btn.innerText = 'Saving...';
+
+      const { error } = await sb.from('brands').update({
+        color_palette: document.getElementById('bkColors').value,
+        typography: document.getElementById('bkFonts').value,
+        tone_of_voice: document.getElementById('bkTone').value,
+        brand_guideline: document.getElementById('bkGuide').value,
+        moodboard_notes: document.getElementById('bkMood').value
+      }).eq('id', state.activeBrandId);
+
+      btn.disabled = false; btn.innerText = 'Save Brand Kit';
+      if (error) return showToast('Error: ' + error.message);
+
+      showToast('Brand Kit saved');
+      await loadData();
+      openView('client');
+    }
+
+    async function handleUpload() {
+      const file = document.getElementById('assetFile').files[0];
+      if (!file) return showToast('Select a file first');
+      const btn = document.getElementById('btnUpload');
+      btn.disabled = true; btn.innerText = 'Uploading...';
+
+      const filePath = `${state.user.id}/${state.activeBrandId}/${Date.now()}_${file.name}`;
+      const { error: upErr } = await sb.storage.from(STORAGE_BUCKET).upload(filePath, file);
+      if (upErr) {
+        btn.disabled = false; btn.innerText = 'Upload File';
+        return showToast('Upload failed: ' + upErr.message);
+      }
+
+      const { data: pub } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+      const { error: dbErr } = await sb.from('assets').insert({
+        brand_id: state.activeBrandId,
+        asset_name: file.name,
+        file_url: pub.publicUrl
+      });
+
+      btn.disabled = false; btn.innerText = 'Upload File';
+      if (dbErr) return showToast('Save asset failed: ' + dbErr.message);
+
+      document.getElementById('assetFile').value = '';
+      showToast('File uploaded');
+      await loadData();
+      renderBrandKitForm();
+    }
+
+    function generateBrandDraft() {
+      const b = getActiveBrand();
+      const biz = document.getElementById('aiBiz').value.trim();
+      const vibe = document.getElementById('aiVibe').value.trim();
+      if (!biz) return showToast('Describe the business first');
+      const promptText = `Act as a senior brand strategist. Help me build a concise, practical Brand Kit for "${b.brand_name}".\n\nBusiness & Audience: ${biz}\nDesired Vibe: ${vibe || 'Clean and trustworthy'}\n\nProvide:\n1. Color Palette (4-5 hex codes with roles)\n2. Typography pairing\n3. Tone of Voice (3 core rules)\n4. Visual & Moodboard direction\n5. Sound/Vibe direction for video content`;
+      document.getElementById('aiPromptText').innerText = promptText;
+      document.getElementById('aiBrandOutput').classList.remove('hidden');
+    }
+
+    /* ---------------- CHANNELS & CALENDAR ---------------- */
+
+    function openChannel(platform) {
+      state.activeChannel = platform;
+      document.getElementById('channelTitle').innerText = channelNames[platform] || platform;
+      openView('channel');
+    }
+
+    async function createContent() {
+      const title = document.getElementById('chTitle').value.trim();
+      if (!title) return showToast('Title is required');
+      const btn = document.getElementById('btnSaveContent');
+      btn.disabled = true; btn.innerText = 'Saving...';
+
+      const { error } = await sb.from('calendar_items').insert({
+        brand_id: state.activeBrandId,
+        platform: state.activeChannel,
+        publish_date: document.getElementById('chDate').value,
+        title,
+        content_type: document.getElementById('chType').value,
+        caption: document.getElementById('chCaption').value,
+        status: 'Draft'
+      });
+
+      btn.disabled = false; btn.innerText = 'Save to Calendar';
+      if (error) return showToast('Error: ' + error.message);
+
+      document.getElementById('chTitle').value = '';
+      document.getElementById('chCaption').value = '';
+      showToast('Saved to calendar');
+      await loadData();
+      renderChannelItems();
+    }
+
+    function renderChannelItems() {
+      const items = state.calendar.filter(c => c.brand_id === state.activeBrandId && c.platform === state.activeChannel);
+      const box = document.getElementById('channelItems');
+      if (items.length === 0) {
+        box.innerHTML = `<div class="card"><div class="card-desc">No items for ${channelNames[state.activeChannel]} yet.</div></div>`;
+        return;
+      }
+      box.innerHTML = items.map(item => renderContentCard(item)).join('');
+    }
+
+    function setCalFilter(filter, el) {
+      state.calFilter = filter;
+      document.querySelectorAll('#calFilters .filter-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      let items = state.calendar.filter(c => c.brand_id === state.activeBrandId);
+      if (state.calFilter !== 'ALL') {
+        items = items.filter(c => c.platform === state.calFilter);
+      }
+      const box = document.getElementById('calendarList');
+      if (items.length === 0) {
+        box.innerHTML = `<div class="card"><div class="card-desc">No scheduled content found.</div></div>`;
+        return;
+      }
+      box.innerHTML = items.map(item => renderContentCard(item, true)).join('');
+    }
+
+    function renderContentCard(item, showPlatform) {
+      const safeCaption = String(item.caption || '').replace(/`/g, '\\`');
+      return `
+        <div class="card">
+          <div class="card-header">
+            <span class="badge ${item.status === 'Ready' ? 'ready' : ''}">${item.status}${showPlatform ? ' • ' + item.platform : ''}</span>
+            <span style="font-size:13px; color:var(--text-sec);">${item.publish_date || 'No date'}</span>
+          </div>
+          <div class="card-title" style="margin-bottom:6px;">${item.title}</div>
+          <div class="card-desc" style="margin-bottom:12px;">${item.caption || '-'}</div>
+          <button class="btn-primary" onclick="copyText(\`${safeCaption}\`)">Copy Caption</button>
+        </div>
+      `;
+    }
+
+    // Boot session check
+    (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session?.user) {
+        await initSession(data.session.user);
+      } else {
+        openView('auth');
+      }
+    })();
+  </script>
+</body>
+</html>
